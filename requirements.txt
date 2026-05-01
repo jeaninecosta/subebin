@@ -1,0 +1,6 @@
+numpy
+scipy
+soundfile
+requests
+python-dotenv
+pydub

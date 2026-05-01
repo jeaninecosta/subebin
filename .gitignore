@@ -1,0 +1,5 @@
+.env
+output/
+affirmations/*_tts.npy
+__pycache__/
+*.pyc
