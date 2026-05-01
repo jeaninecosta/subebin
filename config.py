@@ -1,5 +1,5 @@
 SAMPLE_RATE = 44100
-DURAÇÕES = [10, 30, 60]  # minutos
+DURAÇÕES = [1, 5, 10, 20, 30]  # minutos
 MODOS = ["binaural", "subliminal"]
 VOLUME_SUBLIMINAL = 0.055  # -25dB aprox
 

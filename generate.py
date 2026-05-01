@@ -31,7 +31,7 @@ def main():
     parser = argparse.ArgumentParser(description="Binaural Studio — Gerador de áudios")
     parser.add_argument("--id", help="ID da categoria (ex: sono-restaurador)")
     parser.add_argument("--modo", choices=MODOS, help="binaural ou subliminal")
-    parser.add_argument("--dur", type=int, choices=DURAÇÕES, help="Duração em minutos")
+    parser.add_argument("--dur", type=int, choices=DURAÇÕES, help="Duração em minutos (1, 5, 10, 20, 30)")
     args = parser.parse_args()
 
     cats = [c for c in CATEGORIAS if not args.id or c["id"] == args.id]
