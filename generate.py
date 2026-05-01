@@ -24,7 +24,7 @@ OUTPUT_DIR.mkdir(exist_ok=True)
 
 
 def nome_arquivo(categoria_id, duracao, modo):
-    return OUTPUT_DIR / f"{categoria_id}_{duracao}min_{modo}.wav"
+    return OUTPUT_DIR / f"{categoria_id}_{duracao}min_{modo}.mp3"
 
 
 def main():

@@ -2,6 +2,8 @@
 import numpy as np
 from scipy.signal import butter, lfilter
 import soundfile as sf
+import tempfile, os
+from pydub import AudioSegment
 from config import SAMPLE_RATE
 
 CHUNK = SAMPLE_RATE * 15  # processa 15s por vez
@@ -69,53 +71,58 @@ def _loop_subliminal(sub_mono, total_samples):
 
 def gerar_audio(categoria, duracao_min, modo, output_path, sub_mono=None):
     """
-    Gera arquivo WAV com binaural + ambient + subliminal opcional.
-    Usa chunks para manter RAM baixa mesmo para 60 min.
+    Gera arquivo MP3 com binaural + ambient + subliminal opcional.
+    Gera em WAV temporário (chunks) e converte para MP3 320kbps.
     """
     total_samples = SAMPLE_RATE * duracao_min * 60
     bin_gain = 0.16 if base_freq_ok(categoria["base_freq"]) else 0.08
     amb_gain = 1.0
 
-    # Prepara subliminal se necessário
     sub_loop = None
     if modo == "subliminal" and sub_mono is not None:
         sub_loop = _loop_subliminal(sub_mono, total_samples)
 
-    with sf.SoundFile(output_path, 'w', SAMPLE_RATE, 2, 'PCM_16') as f:
-        offset = 0
-        while offset < total_samples:
-            n = min(CHUNK, total_samples - offset)
+    # Gera em WAV temporário para depois converter
+    tmp = tempfile.NamedTemporaryFile(suffix=".wav", delete=False)
+    tmp_path = tmp.name
+    tmp.close()
 
-            # Binaural
-            bl, br = _binaural_chunk(
-                categoria["base_freq"], categoria["beat_freq"], offset, n
-            )
+    try:
+        with sf.SoundFile(tmp_path, 'w', SAMPLE_RATE, 2, 'PCM_16') as f:
+            offset = 0
+            while offset < total_samples:
+                n = min(CHUNK, total_samples - offset)
 
-            # Ambient
-            amb = _ambient_chunk(categoria["ambient"], n)
+                bl, br = _binaural_chunk(
+                    categoria["base_freq"], categoria["beat_freq"], offset, n
+                )
+                amb = _ambient_chunk(categoria["ambient"], n)
 
-            # Mix L e R
-            left = bl * bin_gain + amb * amb_gain
-            right = br * bin_gain + amb * amb_gain
+                left = bl * bin_gain + amb * amb_gain
+                right = br * bin_gain + amb * amb_gain
 
-            # Subliminal
-            if sub_loop is not None:
-                seg = sub_loop[offset:offset + n]
-                from config import VOLUME_SUBLIMINAL
-                left += seg * VOLUME_SUBLIMINAL
-                right += seg * VOLUME_SUBLIMINAL
+                if sub_loop is not None:
+                    seg = sub_loop[offset:offset + n]
+                    from config import VOLUME_SUBLIMINAL
+                    left += seg * VOLUME_SUBLIMINAL
+                    right += seg * VOLUME_SUBLIMINAL
 
-            # Normaliza para evitar clipping
-            peak = max(np.max(np.abs(left)), np.max(np.abs(right)), 1e-6)
-            if peak > 0.95:
-                left /= peak / 0.95
-                right /= peak / 0.95
+                peak = max(np.max(np.abs(left)), np.max(np.abs(right)), 1e-6)
+                if peak > 0.95:
+                    left /= peak / 0.95
+                    right /= peak / 0.95
 
-            stereo = np.column_stack([left, right])
-            f.write(stereo)
-            offset += n
+                f.write(np.column_stack([left, right]))
+                offset += n
 
-    print(f"  ✓ {output_path}")
+        # Converte WAV → MP3 320kbps
+        AudioSegment.from_wav(tmp_path).export(
+            output_path, format="mp3", bitrate="320k"
+        )
+        print(f"  ✓ {output_path}")
+
+    finally:
+        os.unlink(tmp_path)
 
 
 def base_freq_ok(freq):
